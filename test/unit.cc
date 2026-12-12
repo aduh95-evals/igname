@@ -369,6 +369,21 @@ static void TestCoreSchema() {
   EXPECT_EQ(v.number, 2.2250738585072011e-308);
   v = igname::ResolvePlainScalar("1e400");
   EXPECT(v.kind == K::kFloat && std::isinf(v.number));
+  // Overflow and underflow are told apart by magnitude, not by the sign of
+  // the exponent.
+  const std::string zeros(400, '0');
+  v = igname::ResolvePlainScalar("0." + zeros + "1");
+  EXPECT(v.kind == K::kFloat && v.number == 0 && !std::signbit(v.number));
+  v = igname::ResolvePlainScalar("-0." + zeros + "1");
+  EXPECT(v.kind == K::kFloat && v.number == 0 && std::signbit(v.number));
+  v = igname::ResolvePlainScalar("1" + zeros + ".0e-50");
+  EXPECT(v.kind == K::kFloat && std::isinf(v.number) && v.number > 0);
+  v = igname::ResolvePlainScalar("0." + zeros + "1e+50");
+  EXPECT(v.kind == K::kFloat && v.number == 0);
+  v = igname::ResolvePlainScalar("1e-400");
+  EXPECT(v.kind == K::kFloat && v.number == 0);
+  v = igname::ResolvePlainScalar("1e-310");
+  EXPECT_EQ(v.number, 1e-310);
   v = igname::ResolvePlainScalar("-.inf");
   EXPECT(std::isinf(v.number) && v.number < 0);
   v = igname::ResolvePlainScalar(".nan");

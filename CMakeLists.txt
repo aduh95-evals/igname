@@ -102,13 +102,25 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
   set_target_properties(igname_fuzz_emit PROPERTIES EXCLUDE_FROM_ALL ON)
 endif()
 
+set(IGNAME_YAML_TEST_SUITE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/test/yaml-test-suite"
+    CACHE PATH "Directory containing the YAML test suite data")
+if(IGNAME_YAML_TEST_SUITE_DIR)
+  get_filename_component(_igname_yaml_test_suite_dir "${IGNAME_YAML_TEST_SUITE_DIR}" ABSOLUTE)
+else()
+  set(_igname_yaml_test_suite_dir "")
+endif()
+
 enable_testing()
-add_test(NAME suite COMMAND igname_suite ${CMAKE_SOURCE_DIR}/test/yaml-test-suite)
 add_test(NAME unit COMMAND igname_unit)
-add_test(NAME emit COMMAND igname_emit ${CMAKE_SOURCE_DIR}/test/yaml-test-suite)
-find_package(Python3 COMPONENTS Interpreter)
-if(Python3_FOUND)
-  add_test(NAME json COMMAND ${Python3_EXECUTABLE} -I
-           ${CMAKE_SOURCE_DIR}/test/check_json.py $<TARGET_FILE:igname_json>
-           ${CMAKE_SOURCE_DIR}/test/yaml-test-suite)
+if(_igname_yaml_test_suite_dir AND IS_DIRECTORY "${_igname_yaml_test_suite_dir}")
+  add_test(NAME suite COMMAND igname_suite "${_igname_yaml_test_suite_dir}")
+  add_test(NAME emit COMMAND igname_emit "${_igname_yaml_test_suite_dir}")
+  find_package(Python3 COMPONENTS Interpreter)
+  if(Python3_FOUND)
+    add_test(NAME json COMMAND ${Python3_EXECUTABLE} -I
+             ${CMAKE_CURRENT_SOURCE_DIR}/test/check_json.py $<TARGET_FILE:igname_json>
+             "${_igname_yaml_test_suite_dir}")
+  endif()
+else()
+  message(STATUS "YAML test suite not found at ${_igname_yaml_test_suite_dir}; skipping suite, emit, and json tests")
 endif()

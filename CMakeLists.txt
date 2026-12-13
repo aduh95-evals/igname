@@ -20,6 +20,7 @@ option(IGNAME_INSTALL "Generate install target" ${IGNAME_IS_TOP_LEVEL})
 
 add_library(igname src/igname.cc)
 add_library(igname::igname ALIAS igname)
+set_target_properties(igname PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_compile_features(igname PUBLIC cxx_std_20)
 target_compile_definitions(igname
   PUBLIC IGNAME_COMPILED

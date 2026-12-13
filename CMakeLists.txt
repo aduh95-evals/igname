@@ -13,18 +13,27 @@ set(IGNAME_SIMDUTF_DIR "" CACHE PATH "Directory containing simdutf.h/simdutf.cpp
 set(IGNAME_FAST_FLOAT_DIR "" CACHE PATH "Directory containing fast_float/fast_float.h")
 option(IGNAME_SANITIZE "Build tests with ASan and UBSan" OFF)
 
+include(GNUInstallDirs)
+
+string(COMPARE EQUAL "${CMAKE_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}" IGNAME_IS_TOP_LEVEL)
+option(IGNAME_INSTALL "Generate install target" ${IGNAME_IS_TOP_LEVEL})
+
 add_library(igname INTERFACE)
-target_include_directories(igname INTERFACE include)
+add_library(igname::igname ALIAS igname)
+target_compile_features(igname INTERFACE cxx_std_20)
+target_include_directories(igname INTERFACE
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
 
 if(IGNAME_SIMDUTF_DIR)
   add_library(igname_simdutf STATIC ${IGNAME_SIMDUTF_DIR}/simdutf.cpp)
   target_include_directories(igname_simdutf PUBLIC ${IGNAME_SIMDUTF_DIR})
-  target_link_libraries(igname INTERFACE igname_simdutf)
-  target_compile_definitions(igname INTERFACE IGNAME_USE_SIMDUTF)
+  target_link_libraries(igname INTERFACE $<BUILD_INTERFACE:igname_simdutf>)
+  target_compile_definitions(igname INTERFACE $<BUILD_INTERFACE:IGNAME_USE_SIMDUTF>)
 endif()
 if(IGNAME_FAST_FLOAT_DIR)
-  target_include_directories(igname INTERFACE ${IGNAME_FAST_FLOAT_DIR})
-  target_compile_definitions(igname INTERFACE IGNAME_USE_FAST_FLOAT)
+  target_include_directories(igname INTERFACE $<BUILD_INTERFACE:${IGNAME_FAST_FLOAT_DIR}>)
+  target_compile_definitions(igname INTERFACE $<BUILD_INTERFACE:IGNAME_USE_FAST_FLOAT>)
 endif()
 
 option(IGNAME_WERROR "Treat compiler warnings as errors" OFF)
@@ -85,4 +94,44 @@ if(Python3_FOUND)
   add_test(NAME json COMMAND ${Python3_EXECUTABLE} -I
            ${CMAKE_SOURCE_DIR}/test/check_json.py $<TARGET_FILE:igname_json>
            ${CMAKE_SOURCE_DIR}/test/yaml-test-suite)
+endif()
+
+if(IGNAME_INSTALL)
+  include(CMakePackageConfigHelpers)
+
+  install(TARGETS igname EXPORT ignameTargets)
+  install(DIRECTORY include/igname DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
+
+  install(EXPORT ignameTargets
+    NAMESPACE igname::
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/cmake/igname")
+
+  configure_package_config_file(
+    cmake/ignameConfig.cmake.in
+    "${CMAKE_CURRENT_BINARY_DIR}/ignameConfig.cmake"
+    INSTALL_DESTINATION "${CMAKE_INSTALL_DATADIR}/cmake/igname")
+
+  write_basic_package_version_file(
+    "${CMAKE_CURRENT_BINARY_DIR}/ignameConfigVersion.cmake"
+    VERSION "${PROJECT_VERSION}"
+    COMPATIBILITY SameMajorVersion
+    ARCH_INDEPENDENT)
+
+  install(FILES
+    "${CMAKE_CURRENT_BINARY_DIR}/ignameConfig.cmake"
+    "${CMAKE_CURRENT_BINARY_DIR}/ignameConfigVersion.cmake"
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/cmake/igname")
+
+  if(IS_ABSOLUTE "${CMAKE_INSTALL_INCLUDEDIR}")
+    set(IGNAME_PKGCONFIG_INCLUDEDIR "${CMAKE_INSTALL_INCLUDEDIR}")
+  else()
+    set(IGNAME_PKGCONFIG_INCLUDEDIR "\${prefix}/${CMAKE_INSTALL_INCLUDEDIR}")
+  endif()
+  configure_file(
+    cmake/igname.pc.in
+    "${CMAKE_CURRENT_BINARY_DIR}/igname.pc"
+    @ONLY)
+  install(FILES
+    "${CMAKE_CURRENT_BINARY_DIR}/igname.pc"
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/pkgconfig")
 endif()

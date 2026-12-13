@@ -18,22 +18,31 @@ include(GNUInstallDirs)
 string(COMPARE EQUAL "${CMAKE_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}" IGNAME_IS_TOP_LEVEL)
 option(IGNAME_INSTALL "Generate install target" ${IGNAME_IS_TOP_LEVEL})
 
-add_library(igname INTERFACE)
+add_library(igname src/igname.cc)
 add_library(igname::igname ALIAS igname)
-target_compile_features(igname INTERFACE cxx_std_20)
-target_include_directories(igname INTERFACE
+target_compile_features(igname PUBLIC cxx_std_20)
+target_compile_definitions(igname
+  PUBLIC IGNAME_COMPILED
+  PRIVATE IGNAME_IMPLEMENTATION)
+if(BUILD_SHARED_LIBS)
+  target_compile_definitions(igname PUBLIC IGNAME_SHARED)
+  set_target_properties(igname PROPERTIES
+    CXX_VISIBILITY_PRESET hidden
+    VISIBILITY_INLINES_HIDDEN ON)
+endif()
+target_include_directories(igname PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
   $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
 
 if(IGNAME_SIMDUTF_DIR)
   add_library(igname_simdutf STATIC ${IGNAME_SIMDUTF_DIR}/simdutf.cpp)
   target_include_directories(igname_simdutf PUBLIC ${IGNAME_SIMDUTF_DIR})
-  target_link_libraries(igname INTERFACE $<BUILD_INTERFACE:igname_simdutf>)
-  target_compile_definitions(igname INTERFACE $<BUILD_INTERFACE:IGNAME_USE_SIMDUTF>)
+  target_link_libraries(igname PRIVATE $<BUILD_INTERFACE:igname_simdutf>)
+  target_compile_definitions(igname PRIVATE IGNAME_USE_SIMDUTF)
 endif()
 if(IGNAME_FAST_FLOAT_DIR)
-  target_include_directories(igname INTERFACE $<BUILD_INTERFACE:${IGNAME_FAST_FLOAT_DIR}>)
-  target_compile_definitions(igname INTERFACE $<BUILD_INTERFACE:IGNAME_USE_FAST_FLOAT>)
+  target_include_directories(igname PRIVATE ${IGNAME_FAST_FLOAT_DIR})
+  target_compile_definitions(igname PRIVATE IGNAME_USE_FAST_FLOAT)
 endif()
 
 option(IGNAME_WERROR "Treat compiler warnings as errors" OFF)
@@ -56,6 +65,11 @@ endif()
 if(IGNAME_SANITIZE)
   list(APPEND IGNAME_FLAGS -fsanitize=address,undefined -fno-sanitize-recover=all)
   set(IGNAME_LINK -fsanitize=address,undefined)
+endif()
+
+target_compile_options(igname PRIVATE ${IGNAME_FLAGS})
+if(IGNAME_LINK)
+  target_link_options(igname PRIVATE ${IGNAME_LINK})
 endif()
 
 function(igname_executable name)
@@ -99,33 +113,45 @@ endif()
 if(IGNAME_INSTALL)
   include(CMakePackageConfigHelpers)
 
-  install(TARGETS igname EXPORT ignameTargets)
+  install(TARGETS igname EXPORT ignameTargets
+    ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}"
+    LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}"
+    RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
   install(DIRECTORY include/igname DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
 
   install(EXPORT ignameTargets
     NAMESPACE igname::
-    DESTINATION "${CMAKE_INSTALL_DATADIR}/cmake/igname")
+    DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/igname")
 
   configure_package_config_file(
     cmake/ignameConfig.cmake.in
     "${CMAKE_CURRENT_BINARY_DIR}/ignameConfig.cmake"
-    INSTALL_DESTINATION "${CMAKE_INSTALL_DATADIR}/cmake/igname")
+    INSTALL_DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/igname")
 
   write_basic_package_version_file(
     "${CMAKE_CURRENT_BINARY_DIR}/ignameConfigVersion.cmake"
     VERSION "${PROJECT_VERSION}"
-    COMPATIBILITY SameMajorVersion
-    ARCH_INDEPENDENT)
+    COMPATIBILITY SameMajorVersion)
 
   install(FILES
     "${CMAKE_CURRENT_BINARY_DIR}/ignameConfig.cmake"
     "${CMAKE_CURRENT_BINARY_DIR}/ignameConfigVersion.cmake"
-    DESTINATION "${CMAKE_INSTALL_DATADIR}/cmake/igname")
+    DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/igname")
 
+  if(IS_ABSOLUTE "${CMAKE_INSTALL_LIBDIR}")
+    set(IGNAME_PKGCONFIG_LIBDIR "${CMAKE_INSTALL_LIBDIR}")
+  else()
+    set(IGNAME_PKGCONFIG_LIBDIR "\${prefix}/${CMAKE_INSTALL_LIBDIR}")
+  endif()
   if(IS_ABSOLUTE "${CMAKE_INSTALL_INCLUDEDIR}")
     set(IGNAME_PKGCONFIG_INCLUDEDIR "${CMAKE_INSTALL_INCLUDEDIR}")
   else()
     set(IGNAME_PKGCONFIG_INCLUDEDIR "\${prefix}/${CMAKE_INSTALL_INCLUDEDIR}")
+  endif()
+  if(BUILD_SHARED_LIBS)
+    set(IGNAME_PKGCONFIG_CFLAGS " -DIGNAME_SHARED")
+  else()
+    set(IGNAME_PKGCONFIG_CFLAGS "")
   endif()
   configure_file(
     cmake/igname.pc.in
@@ -133,5 +159,5 @@ if(IGNAME_INSTALL)
     @ONLY)
   install(FILES
     "${CMAKE_CURRENT_BINARY_DIR}/igname.pc"
-    DESTINATION "${CMAKE_INSTALL_DATADIR}/pkgconfig")
+    DESTINATION "${CMAKE_INSTALL_LIBDIR}/pkgconfig")
 endif()

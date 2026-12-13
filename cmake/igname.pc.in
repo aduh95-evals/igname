@@ -1,0 +1,8 @@
+prefix=@CMAKE_INSTALL_PREFIX@
+includedir=@IGNAME_PKGCONFIG_INCLUDEDIR@
+
+Name: igname
+Description: A small, fast, exception-free YAML 1.2 parser and emitter for C++20
+Version: @PROJECT_VERSION@
+URL: https://github.com/nodejs/igname
+Cflags: -I${includedir}

@@ -5,6 +5,6 @@ includedir=@IGNAME_PKGCONFIG_INCLUDEDIR@
 Name: igname
 Description: A small, fast, exception-free YAML 1.2 parser and emitter for C++20
 Version: @PROJECT_VERSION@
-URL: https://github.com/nodejs/igname
+URL: https://github.com/nodejs/igname@IGNAME_PKGCONFIG_REQUIRES_PRIVATE@
 Libs: -L${libdir} -ligname
 Cflags: -I${includedir} -DIGNAME_COMPILED@IGNAME_PKGCONFIG_CFLAGS@

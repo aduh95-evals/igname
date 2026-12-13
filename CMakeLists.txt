@@ -78,11 +78,15 @@ endif()
 
 set(IGNAME_YAML_TEST_SUITE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/test/yaml-test-suite"
     CACHE PATH "Directory containing the YAML test suite data")
-get_filename_component(_igname_yaml_test_suite_dir "${IGNAME_YAML_TEST_SUITE_DIR}" ABSOLUTE)
+if(IGNAME_YAML_TEST_SUITE_DIR)
+  get_filename_component(_igname_yaml_test_suite_dir "${IGNAME_YAML_TEST_SUITE_DIR}" ABSOLUTE)
+else()
+  set(_igname_yaml_test_suite_dir "")
+endif()
 
 enable_testing()
 add_test(NAME unit COMMAND igname_unit)
-if(IS_DIRECTORY "${_igname_yaml_test_suite_dir}")
+if(_igname_yaml_test_suite_dir AND IS_DIRECTORY "${_igname_yaml_test_suite_dir}")
   add_test(NAME suite COMMAND igname_suite "${_igname_yaml_test_suite_dir}")
   add_test(NAME emit COMMAND igname_emit "${_igname_yaml_test_suite_dir}")
   find_package(Python3 COMPONENTS Interpreter)

@@ -36,9 +36,11 @@ target_include_directories(igname PUBLIC
   $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
 
 if(IGNAME_SIMDUTF_DIR)
-  add_library(igname_simdutf STATIC ${IGNAME_SIMDUTF_DIR}/simdutf.cpp)
+  add_library(igname_simdutf OBJECT ${IGNAME_SIMDUTF_DIR}/simdutf.cpp)
+  set_target_properties(igname_simdutf PROPERTIES POSITION_INDEPENDENT_CODE ON)
   target_include_directories(igname_simdutf PUBLIC ${IGNAME_SIMDUTF_DIR})
-  target_link_libraries(igname PRIVATE $<BUILD_INTERFACE:igname_simdutf>)
+  target_include_directories(igname PRIVATE ${IGNAME_SIMDUTF_DIR})
+  target_sources(igname PRIVATE $<TARGET_OBJECTS:igname_simdutf>)
   target_compile_definitions(igname PRIVATE IGNAME_USE_SIMDUTF)
 endif()
 if(IGNAME_FAST_FLOAT_DIR)

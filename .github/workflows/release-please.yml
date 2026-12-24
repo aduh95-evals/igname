@@ -1,0 +1,35 @@
+name: release-please
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+jobs:
+  release-please:
+    runs-on: ubuntu-slim
+    steps:
+      - uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc  # v5.0.4
+        id: release
+      - uses: actions/checkout@v4
+        if: steps.release.outputs.release_created == 'true'
+        with:
+          ref: ${{ steps.release.outputs.tag_name }}
+          persist-credentials: false
+      - name: Upload header-only release artifact
+        if: steps.release.outputs.release_created == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.release.outputs.tag_name }}
+        run: |
+          archive="igname-headers-${TAG}.tar.gz"
+          tar --sort=name --owner=0 --group=0 --numeric-owner \
+            --mtime="$(git log -1 --format=%cI)" \
+            -cf - include LICENSE | gzip -n > "$archive"
+          sha256sum "$archive" > "${archive}.sha256"
+          gh release upload "$TAG" "$archive" "${archive}.sha256" --clobber

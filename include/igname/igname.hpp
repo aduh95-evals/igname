@@ -82,9 +82,9 @@
 #define IGNAME_DEF inline
 #endif
 
-#define IGNAME_VERSION_MAJOR 0
-#define IGNAME_VERSION_MINOR 1
-#define IGNAME_VERSION_PATCH 0
+#define IGNAME_VERSION_MAJOR 0  // x-release-please-major
+#define IGNAME_VERSION_MINOR 1  // x-release-please-minor
+#define IGNAME_VERSION_PATCH 0  // x-release-please-patch
 
 namespace igname {
 
